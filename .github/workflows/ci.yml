@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - lunar-fix
   pull_request:
   workflow_dispatch:
 
@@ -45,11 +46,11 @@ jobs:
 
       - name: 校验恢复源码并构建 Java 载荷
         shell: pwsh
-        run: .\gradlew.bat clean build verifyInjectionPayload --stacktrace
+        run: .\gradlew.bat clean build verifyInjectionPayload -PnoObfuscation --stacktrace
 
       - name: 构建 Windows x64 注入包（JDK 8 头文件）
         shell: pwsh
-        run: .\gradlew.bat prepareInjectionBundle -PtargetRelease=8 "-PnativeJavaHome=${{ steps.setup-jdk8.outputs.path }}" --stacktrace
+        run: .\gradlew.bat prepareInjectionBundle -PnoObfuscation -PtargetRelease=8 "-PnativeJavaHome=${{ steps.setup-jdk8.outputs.path }}" --stacktrace
 
       - name: 运行原生组件测试
         shell: pwsh
