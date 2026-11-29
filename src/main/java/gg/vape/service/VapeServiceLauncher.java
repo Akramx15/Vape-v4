@@ -7,6 +7,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.net.URI;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Embedded launcher that starts the Vape experimental service (HTTP + Zeus)
@@ -20,7 +23,9 @@ public final class VapeServiceLauncher {
 
     private static volatile LegacyHttpServer httpServer;
     private static volatile ZeusServer zeusServer;
+    private static volatile FileStore localStore;
     private static volatile boolean started;
+    private static final CountDownLatch STARTUP_COMPLETE = new CountDownLatch(1);
 
     private VapeServiceLauncher() {
     }
@@ -33,11 +38,62 @@ public final class VapeServiceLauncher {
         Thread thread = new Thread(new Runnable() {
             @Override
             public void run() {
-                startInternal();
+                try {
+                    startInternal();
+                } finally {
+                    STARTUP_COMPLETE.countDown();
+                }
             }
         }, "vape-service");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    /**
+     * Start the embedded service before account/config loading, then bind the
+     * loader token only when the client actually targets this local server.
+     * Never provision a token on a configured external or conflicting service.
+     */
+    public static boolean prepareLocalAccess(String token) {
+        start();
+        int clientPort = localClientPort();
+        if (clientPort < 0 || token == null || !token.matches("[0-9a-fA-F]{48}")) return false;
+        try {
+            if (!STARTUP_COMPLETE.await(5, TimeUnit.SECONDS)) {
+                System.out.println("[Vape] local service startup timed out");
+                return false;
+            }
+            LegacyHttpServer http = httpServer;
+            FileStore store = localStore;
+            if (http == null || store == null || http.port() != clientPort) return false;
+            store.bindEmbeddedLocalToken(token);
+            return true;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception failure) {
+            System.out.println("[Vape] local account unavailable: " + failure.getMessage());
+            return false;
+        }
+    }
+
+    private static int localClientPort() {
+        String configured = System.getenv("VAPE_ONLINE_BASE_URL");
+        String base = configured == null || configured.trim().isEmpty()
+                ? "http://127.0.0.1:8080" : configured.replaceAll("/+$", "");
+        try {
+            URI uri = URI.create(base);
+            String host = uri.getHost();
+            String path = uri.getPath();
+            if (!"http".equalsIgnoreCase(uri.getScheme()) || host == null
+                    || !("127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host)
+                        || "::1".equals(host) || "[::1]".equals(host))
+                    || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
+                    || path != null && !path.isEmpty() && !"/".equals(path)) return -1;
+            return uri.getPort() == -1 ? 80 : uri.getPort();
+        } catch (IllegalArgumentException invalid) {
+            return -1;
+        }
     }
 
     public static boolean isRunning() {
@@ -49,6 +105,7 @@ public final class VapeServiceLauncher {
         ZeusServer zeus = zeusServer;
         httpServer = null;
         zeusServer = null;
+        localStore = null;
         if (http != null) {
             try {
                 http.close();
@@ -89,6 +146,7 @@ public final class VapeServiceLauncher {
                 throw failure;
             }
 
+            localStore = store;
             httpServer = http;
             zeusServer = zeus;
             System.out.println("[Vape] experimental service started: http://" + bindAddress + ":" + http.port()
@@ -96,6 +154,7 @@ public final class VapeServiceLauncher {
         } catch (Throwable failure) {
             httpServer = null;
             zeusServer = null;
+            localStore = null;
             System.out.println("[Vape] experimental service unavailable: " + failure.getMessage());
         }
     }
