@@ -52,7 +52,7 @@ const wchar_t* const kChinese[] = {
 
     // loading complete page
     L"Vape 加载完成",
-    L"游戏中按 右Shift（默认）打开界面",
+    L"游戏中按 Insert（默认）打开界面",
     L"关闭窗口",
 
     // outdated launcher page
@@ -148,7 +148,7 @@ const wchar_t* const kEnglish[] = {
 
     // loading complete page
     L"Vape loaded",
-    L"Press Right Shift (default) in game to open the GUI",
+    L"Press Insert (default) in game to open the GUI",
     L"Close window",
 
     // outdated launcher page
@@ -206,7 +206,7 @@ static_assert(sizeof(kChinese) / sizeof(kChinese[0]) == kCount,
 static_assert(sizeof(kEnglish) / sizeof(kEnglish[0]) == kCount,
         "English table out of sync with enum class Ls");
 
-bool gEnglish = false;
+bool gEnglish = true;
 
 // Reads the whole file as raw bytes. Returns false when it cannot be read.
 bool readAllBytes(const std::wstring& path, std::string& out) {
@@ -300,7 +300,7 @@ bool equalsIgnoreCase(const std::string& value, const char* expected) {
 }  // namespace
 
 void loaderStringsInitialize(const std::wstring& vapeClientDirectory) {
-    gEnglish = false;
+    gEnglish = true;
     if (vapeClientDirectory.empty()) {
         return;
     }
@@ -316,8 +316,8 @@ void loaderStringsInitialize(const std::wstring& vapeClientDirectory) {
     }
     std::string language;
     if (!findLanguageValue(json, language)) {
-        // No entry: the product is on its default (Chinese) language, which
-        // deliberately omits the value, so the loader stays Chinese.
+        // No entry: the product is on its default (English) language, which
+        // deliberately omits the value, so the loader stays English.
         return;
     }
     if (equalsIgnoreCase(language, "Chinese")) {
@@ -325,8 +325,8 @@ void loaderStringsInitialize(const std::wstring& vapeClientDirectory) {
         return;
     }
     // English plus every other product language (Spanish / Portuguese /
-    // French) that has no bundled loader table falls back to English; only a
-    // value we cannot interpret at all keeps the Chinese default.
+    // French) that has no bundled loader table falls back to English; any
+    // value we cannot interpret keeps the English default.
     if (equalsIgnoreCase(language, "English")
             || equalsIgnoreCase(language, "Spanish")
             || equalsIgnoreCase(language, "Portuguese")
@@ -334,7 +334,7 @@ void loaderStringsInitialize(const std::wstring& vapeClientDirectory) {
         gEnglish = true;
         return;
     }
-    gEnglish = false;
+    gEnglish = true;
 }
 
 const wchar_t* ls(Ls id) {

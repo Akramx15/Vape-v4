@@ -1011,12 +1011,12 @@ extends Mod {
     }
 
     public ClientSettings() {
-        super("GUI", 161, 0, Category.NONE, "Shift click any module button to bind it to a key.\n(You can shift click this to bind the GUI)\nHold TAB to view modules binds.");
-        this.guiBindIndicator = BooleanValue.create((Object)((Object)this), (String)"GUI bind indicator", (boolean)true, (String)"Displays a message indicating your GUI keybind upon injecting.\nI.E. \"Press RSHIFT to open GUI\"");
+        super("GUI", 45, 0, Category.NONE, "Shift click any module button to bind it to a key.\n(You can shift click this to bind the GUI)\nHold TAB to view modules binds.");
+        this.guiBindIndicator = BooleanValue.create((Object)((Object)this), (String)"GUI bind indicator", (boolean)true, (String)"Displays a message indicating your GUI keybind upon injecting.\nI.E. \"Press INSERT to open GUI\"");
         this.smoothFont = new ClientSettingsBooleanValue((Object)this, "Smooth Font", true);
         this.showTooltips = BooleanValue.create((Object)((Object)this), (String)"Show tooltips", (boolean)true, (String)"Toggles visibility of these");
         this.rainbowSpeed = NumberValue.create((Object)((Object)this), (String)"Rainbow speed", (String)"#.#", (String)"", (double)0.1, (double)1.0, (double)10.0, (double)0.1, (String)"Adjusts the speed of rainbow values");
-        this.language = (ModeValue)ModeValue.create((Object)((Object)this), (String)"Language", (ModeSelection)FontSelector.c, (ModeSelection[])new ModeSelection[]{FontSelector.j, FontSelector.c}).setResettable(false);
+        this.language = (ModeValue)ModeValue.create((Object)((Object)this), (String)"Language", (ModeSelection)FontSelector.j, (ModeSelection[])new ModeSelection[]{FontSelector.j, FontSelector.c}).setResettable(false);
         this.showLegitMode = BooleanValue.create((Object)((Object)this), (String)"Show legit mode", (boolean)true, (String)"Shows the button to switch to the legit mod menu");
         this.showEnabledCount = BooleanValue.create((Object)((Object)this), (String)"Show enabled count", (boolean)true, (String)"Shows the number of enabled modules in the standalone gui");
         this.blurRenderer = new BlurRegionRenderer(0, 0);

@@ -34,7 +34,7 @@ extends ModBendable {
     public void setBoundInputs(List<Integer> inputCodes) {
         ((BindSet)Vape.INSTANCE.getPublicProfileSettings().guiBind.getValue()).setBoundInputs(inputCodes);
         if (!this.hasValidBinding()) {
-            this.setBoundInputs(Collections.singletonList(161));
+            this.setBoundInputs(Collections.singletonList(45));
         }
     }
 }

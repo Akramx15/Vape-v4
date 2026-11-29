@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <cwctype>
 #include <fstream>
 #include <random>
 #include <sstream>
@@ -150,7 +151,18 @@ void appendAutoInjectLog(const std::wstring& line) {
     output << stamp << line << L"\r\n";
 }
 
-// True when a Java process already hosts a visible Minecraft window. Java-based
+bool containsGameWindowKeyword(const wchar_t* title) {
+    if (title == nullptr) return false;
+    std::wstring lower(title);
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+        [](wchar_t ch) { return static_cast<wchar_t>(std::towlower(ch)); });
+    return lower.find(L"minecraft") != std::wstring::npos ||
+           lower.find(L"lunar") != std::wstring::npos ||
+           lower.find(L"feather") != std::wstring::npos ||
+           lower.find(L"oneclient") != std::wstring::npos;
+}
+
+// True when a Java process already hosts a visible game window. Java-based
 // launchers (HMCL, PCL in Java mode, ...) also run as javaw.exe, so counting
 // Java processes alone would wrongly suppress automatic injection at startup.
 bool hasRunningMinecraftGame() {
@@ -181,7 +193,7 @@ bool hasRunningMinecraftGame() {
         if (GetWindowTextW(window, title, static_cast<int>(std::size(title))) == 0) {
             return TRUE;
         }
-        if (std::wstring(title).find(L"Minecraft") == std::wstring::npos) return TRUE;
+        if (!containsGameWindowKeyword(title)) return TRUE;
         DWORD processId = 0;
         GetWindowThreadProcessId(window, &processId);
         const auto match = std::find(context->pids->begin(), context->pids->end(), processId);

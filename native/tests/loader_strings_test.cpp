@@ -1,6 +1,6 @@
 // Verifies that the loader follows the language the product saved in
 // <exe>\.vapeclient\config.json, and that every failure mode keeps the loader
-// on Chinese (the product default).
+// on English (the product default).
 #include "loader_strings.h"
 
 #include <windows.h>
@@ -101,19 +101,19 @@ int main() {
     writeConfig("{\"version\":1,\"settings\":{\"friends\":{},\"otherData\":["
                 "{\"id\":\"selectedprofile_uuid\",\"value\":\"b64:M2Jm\"},"
                 "{\"enemies\":[]},{\"frames\":[]}]}}");
-    expectChinese("no Language entry (product default Chinese)");
+    expectEnglish("no Language entry (product default English)");
 
     removeConfig();
-    expectChinese("config.json missing");
+    expectEnglish("config.json missing");
 
     writeConfig("this is not json at all {{{");
-    expectChinese("malformed config");
+    expectEnglish("malformed config");
 
     writeConfig("{\"settings\":{\"otherData\":[{\"id\":\"Language\",\"value\":\"Klingon\"}]}}");
-    expectChinese("unknown language value");
+    expectEnglish("unknown language value");
 
     writeConfig("{\"settings\":{\"otherData\":[{\"id\":\"Language\",\"value\":null}]}}");
-    expectChinese("Language value is null");
+    expectEnglish("Language value is null");
 
     // Member order inside the entry must not matter.
     writeConfig("{\"settings\":{\"otherData\":[{\"value\":\"English\",\"id\":\"Language\"}]}}");
