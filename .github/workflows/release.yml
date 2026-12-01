@@ -1,18 +1,15 @@
-name: 构建并发布
+name: Build and Release
 
-# 只在手工触发。仓库的正式发布是在本地用 OpenVape 证书签名后手工上传的；
-# CI 没有签名证书（scripts/sign-native.ps1 找不到证书会静默跳过签名），
-# 而 action-gh-release 是 overwrite: true —— 若在 tag push 时自动运行，
-# 会用未签名的 CI 产物覆盖已经发布的签名资产，所以这里不再监听 push tags。
+# Manual trigger only via workflow_dispatch to build and publish release binaries.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的 tag（如 v4.21.56），须已存在或由本次发布创建'
+        description: 'Release tag to build and publish (e.g. v4.21.63-lunar)'
         required: true
         type: string
       overwrite:
-        description: '目标 Release 已有资产时仍覆盖（会替换成未签名构建）'
+        description: 'Overwrite existing assets if the target Release already contains files'
         required: false
         type: boolean
         default: false
@@ -26,33 +23,33 @@ concurrency:
 
 jobs:
   build-and-release:
-    name: 构建 Vape-v4.21.exe 并发布
+    name: Build Vape-v4.21.exe and Publish Release
     runs-on: windows-latest
     timeout-minutes: 60
 
     steps:
-      - name: 检出源码（指定 tag）
+      - name: Checkout source at tag
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag }}
 
-      - name: 校验 Gradle Wrapper
+      - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v4
 
-      - name: 配置 JDK 17（编译 Java 载荷）
+      - name: Set up JDK 17 (Java build toolchain)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: 配置 JDK 8（原生 JNI/JVMTI 头文件）
+      - name: Set up JDK 8 (JNI/JVMTI native headers)
         id: setup-jdk8
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
 
-      - name: 缓存 Gradle
+      - name: Cache Gradle packages
         uses: actions/cache@v4
         with:
           path: |
@@ -60,19 +57,19 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
 
-      - name: 构建 Java 载荷并校验
+      - name: Build and verify Java injection payload
         shell: pwsh
         run: .\gradlew.bat build verifyInjectionPayload -PnoObfuscation --stacktrace
 
-      - name: 构建 Windows x64 单文件注入包（JDK 8 头文件）
+      - name: Build Windows x64 single-file injection bundle
         shell: pwsh
         run: .\gradlew.bat prepareInjectionBundle -PnoObfuscation -PtargetRelease=8 "-PnativeJavaHome=${{ steps.setup-jdk8.outputs.path }}" --stacktrace
 
-      - name: 运行原生组件测试
+      - name: Run native unit tests
         shell: pwsh
         run: ctest --test-dir build/native -C Release --output-on-failure
 
-      - name: 检查目标 Release 是否已有资产
+      - name: Check target Release for existing assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -80,33 +77,42 @@ jobs:
           $tag = "${{ inputs.tag }}"
           $json = gh release view $tag --json assets 2>$null
           if ($LASTEXITCODE -ne 0) {
-            Write-Host "Release $tag 尚不存在，将新建。"
+            Write-Host "Release $tag does not exist yet; a new release will be created."
             exit 0
           }
           $assets = @(($json | ConvertFrom-Json).assets)
           if ($assets.Count -eq 0) {
-            Write-Host "Release $tag 存在但没有资产，继续。"
+            Write-Host "Release $tag exists with no assets; continuing."
             exit 0
           }
           if ("${{ inputs.overwrite }}" -eq "true") {
-            Write-Host "Release $tag 已有 $($assets.Count) 个资产；已显式要求 overwrite，继续（这些资产会被未签名构建覆盖）。"
+            Write-Host "Release $tag already has $($assets.Count) assets; overwrite=true specified, replacing assets."
             exit 0
           }
-          Write-Error "Release $tag 已有 $($assets.Count) 个资产（可能是本地签名版）。若确实要用未签名 CI 产物覆盖，请重新触发并勾选 overwrite。"
+          Write-Error "Release $tag already has $($assets.Count) assets. Re-run with overwrite=true to replace them."
           exit 1
 
-      - name: 发布 GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
           name: Vape ${{ inputs.tag }}
           body: |
-            加载器：`Vape-${{ inputs.tag }}.exe`（内嵌 DLL + 图标 + 全部资源）。
-            原生库：`Vape-v4.21Native.dll` —— 放在 exe 同目录时优先使用外部 DLL，否则自动解压内嵌 DLL。
+            ### Downloads
+            - **`Vape-v4.21*.exe`** — Single-file Windows x64 GUI loader (embeds the native DLL, Java payload, and icon).
+            - **`Vape-v4.21Native.dll`** — Optional external native DLL (loaded preferentially if placed beside the `.exe`; otherwise the embedded copy is extracted automatically).
 
-            > 注意：本 workflow 产出的 exe/DLL **未签名**（CI 无证书）。正式发布的签名版由维护者在本地构建上传。
-            使用：双击打开 GUI 选 Minecraft 进程注入；或命令行 `Vape-${{ inputs.tag }}.exe -nogui [pid]`。
-            详见 [CHANGELOG.md](https://github.com/RSSeeker/Vape-v4/blob/main/CHANGELOG.md)。
+            ### Highlights
+            - Synced with upstream `v4.21.63` (1.21.11 NVIDIA potion-icon crash fix, BedPlates/BedBreaker fixes, AimAssist `Always run`, Script `onPostTick`, auto-inject off by default).
+            - Ported Lunar Client 1.8.9, ItemESP, 26.2 UI, and TellyBridge 1.8.9 stability fixes.
+            - English UI default across loader and ClickGUI, `INSERT` default ClickGUI keybind, and `Lunar`/`OneClient` window detection.
+            - Hardened config, profile, and local `VapeService` persistence under `.vapeclient\`.
+
+            ### Usage
+            1. Launch Minecraft (64-bit JVM), double-click the `.exe`, and select your game process (or run `Vape-v4.21*.exe -nogui [pid]`).
+            2. Press **`INSERT`** in-game (default) to open the ClickGUI.
+
+            > **Note:** CI-built binaries are unsigned. See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for upstream history.
           files: |
             build/injection/Vape-v4.21*.exe
             build/injection/Vape-v4.21Native.dll
