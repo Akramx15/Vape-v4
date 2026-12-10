@@ -4,9 +4,23 @@
 >
 > **Download:** [Latest Release (EXE)](https://github.com/Akramx15/Vape-v4/releases/latest) | [All Releases](https://github.com/Akramx15/Vape-v4/releases)
 >
+> **Engineering Docs:** [Handoff](HANDOFF.md) | [Agent Contract](AGENTS.md) | [Architecture](docs/ARCHITECTURE.md) | [Build & Release](docs/BUILD_AND_RELEASE.md) | [Research & Sources](docs/RESEARCH_AND_SOURCES.md)
+>
 > **Upstream:** Based on [RSSeeker/Vape-v4](https://github.com/RSSeeker/Vape-v4) (originally recovered from `OpenVapeCN/OpenVape`).
 
 A research/recovery build of Vape 4.21's Java layer and Windows x64 native JNI/JVMTI bridge, updated to upstream `v4.21.63` and customized with English defaults, `INSERT` ClickGUI binding, Lunar Client 1.8.9 & OneClient compatibility, TellyBridge stability fixes, and hardened persistence.
+
+---
+
+## Engineering Docs & Handoff
+
+| Document | Audience | Contents |
+| :--- | :--- | :--- |
+| **[`HANDOFF.md`](HANDOFF.md)** | Maintainers & AI Agents | Current baseline (`v4.21.63-lunar`), ADRs (`001–007`), Risk Register (incl. upstream `HTTP 451`), diagnostics playbook, and roadmap. |
+| **[`AGENTS.md`](AGENTS.md)** | AI Coding Agents | Repository topology (`origin` private backup vs `public` CI), 7 non-negotiable engineering invariants, file map, and verification commands. |
+| **[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)** | Systems Engineers | End-to-end runtime & token handoff diagrams, reflective manual-map DLL, JVMTI Lunar 1.8.9 identity guard, `ProfileDataRetention`, and `VapeService`. |
+| **[`docs/BUILD_AND_RELEASE.md`](docs/BUILD_AND_RELEASE.md)** | Release & Build Engineers | Gradle `8.8` / CMake / MSVC x64 build DAG, obfuscation whitelist, `ctest`, GitHub Actions, and dual-repo Release mirroring runbook. |
+| **[`docs/RESEARCH_AND_SOURCES.md`](docs/RESEARCH_AND_SOURCES.md)** | Researchers & Maintainers | Catalog of analyzed forks (`OpenVapeCN`, `TunxxVN`, `ldk252014`, `arsnexc`, `0n4u`, Codeberg mirrors), code-symbol search playbook, porting guide, and `OneClient`/`Ornithe` blueprint. |
 
 ---
 
